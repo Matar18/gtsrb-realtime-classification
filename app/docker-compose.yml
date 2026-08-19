@@ -1,0 +1,68 @@
+# La pile complète : base PostgreSQL, service de prédiction, backend, front.
+#
+#   cd app && docker compose up --build
+#
+# L'interface est ensuite sur http://localhost:4200. Le premier démarrage est
+# long — Maven résout ses dépendances et npm construit le bundle Angular —
+# ensuite les couches sont réutilisées.
+services:
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: gtsrb
+      POSTGRES_USER: gtsrb
+      POSTGRES_PASSWORD: gtsrb
+    ports:
+      - "5432:5432"
+    volumes:
+      - donnees_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gtsrb -d gtsrb"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  prediction-api:
+    build:
+      context: ..
+      dockerfile: app/prediction-api/Dockerfile
+    environment:
+      ENVIRONMENT: docker
+      CONFIDENCE_THRESHOLD: "0.70"
+      API_KEY: ${PREDICTION_API_KEY:-}
+    ports:
+      - "8000:8000"
+
+  backend:
+    build:
+      context: backend
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/gtsrb
+      DB_USERNAME: gtsrb
+      DB_PASSWORD: gtsrb
+      PREDICTION_API_URL: http://prediction-api:8000
+      PREDICTION_API_KEY: ${PREDICTION_API_KEY:-}
+      CORS_ORIGINS: http://localhost:4200
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      # service_healthy et non service_started : l'image de prédiction charge le
+      # modèle au démarrage. Le conteneur existe avant que le service réponde,
+      # et le backend échouerait alors sur ses premiers appels OpenFeign.
+      prediction-api:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  donnees_postgres:

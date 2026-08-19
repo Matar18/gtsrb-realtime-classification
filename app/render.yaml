@@ -1,0 +1,40 @@
+services:
+  - type: web
+    name: gtsrb-prediction-api-ism
+    runtime: docker
+    plan: free
+    dockerContext: .
+    dockerfilePath: ./app/prediction-api/Dockerfile
+    healthCheckPath: /api/v1/ready
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: CONFIDENCE_THRESHOLD
+        value: "0.70"
+      - key: MODEL_PATH
+        value: /srv/models/modele_cnn_quantifie.tflite
+      - key: API_KEY
+        sync: false
+
+  - type: web
+    name: gtsrb-backend-ism
+    runtime: docker
+    plan: free
+    dockerContext: ./app/backend
+    dockerfilePath: ./app/backend/Dockerfile
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: JAVA_TOOL_OPTIONS
+        value: -XX:MaxRAMPercentage=70 -XX:+UseSerialGC
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: PREDICTION_API_URL
+        value: https://gtsrb-prediction-api-ism.onrender.com
+      - key: PREDICTION_API_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false

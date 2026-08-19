@@ -1,0 +1,21 @@
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.5
+pydantic-settings==2.7.1
+python-multipart==0.0.20
+numpy==2.2.1
+opencv-python-headless==4.11.0.86
+
+# Moteur d'inférence. ai-edge-litert pèse quelques mégaoctets, contre plusieurs
+# centaines pour TensorFlow complet, dont le service n'a aucun besoin.
+#
+# Ne pas redescendre en dessous de 1.4.0. La roue 1.1.0 embarque un .so dont le
+# segment GNU_STACK est marqué exécutable ; depuis les noyaux 6.x, Linux refuse
+# de l'accorder à une bibliothèque chargée dynamiquement et l'import échoue sur
+# « cannot enable executable stack as shared object requires ». Vérifiable avec
+# readelf -lW sur _pywrap_tensorflow_interpreter_wrapper.so : le drapeau E a
+# disparu à partir de 1.4.0.
+#
+# 2.x corrige aussi le défaut, mais tire protobuf et ml_dtypes en plus — 21 Mo
+# contre 11, pour une API identique et aucun gain ici.
+ai-edge-litert==1.4.0

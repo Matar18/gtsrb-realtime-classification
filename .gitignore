@@ -1,0 +1,61 @@
+# ---------------------------------------------------------------- données
+# Trop volumineuses pour un dépôt Git (1 Go).
+data/raw/gtsrb/
+data/raw/*.zip
+
+# ---------------------------------------------------------------- Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+app/prediction-api/.env
+app/prediction-api/.venv/
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# ---------------------------------------------------------------- Jupyter
+.ipynb_checkpoints/
+
+# ---------------------------------------------------------------- Java
+app/backend/target/
+app/backend/.mvn/
+*.class
+*.log
+
+# ---------------------------------------------------------------- Angular
+app/frontend/node_modules/
+app/frontend/dist/
+app/frontend/.angular/
+app/frontend/.vercel/
+coverage/
+
+# ---------------------------------------------------------------- sorties régénérables
+# Les figures et les CSV sont reproduits à chaque exécution des notebooks.
+# Les modèles sont conservés : ils permettent de faire tourner l'application
+# sans réentraîner.
+reports/figures/
+reports/*.csv
+
+# ---------------------------------------------------------------- système
+.DS_Store
+Thumbs.db
+.~lock.*#
+*.swp
+*.swo
+*.tmp
+*.bak
+*~
+.idea/
+.vscode/
+
+# Articles scientifiques : sous droits d'auteur, non redistribuables.
+# telecharger_articles.py les récupère à la demande.
+reports/references/articles/
+
+# ---------------------------------------------------------------- Node (documents)
+# Les générateurs de documents dépendent de docx et pptxgenjs.
+# npm install les récupère ; construire.sh le fait tout seul au premier lancement.
+reports/memoire/sources/node_modules/

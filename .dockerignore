@@ -1,0 +1,43 @@
+# Contexte de construction Docker.
+#
+# Le service de prédiction se construit depuis la racine du projet, parce qu'il
+# doit embarquer models/. Sans ce fichier, Docker enverrait au démon tout le
+# dépôt — dont data/ qui pèse un gigaoctet — à chaque construction, y compris
+# quand rien n'a changé.
+#
+# Ne pas exclure models/ : c'est précisément ce que l'image vient chercher.
+
+# ---------------------------------------------------------------- données
+data/
+
+# ---------------------------------------------------------------- travaux
+notebooks/
+reports/
+src/
+.ipynb_checkpoints/
+
+# ---------------------------------------------------------------- Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+app/prediction-api/tests/
+app/prediction-api/.venv/
+app/prediction-api/requirements-dev.txt
+
+# ---------------------------------------------------------------- Java
+app/backend/target/
+app/backend/.mvn/
+
+# ---------------------------------------------------------------- Node
+app/frontend/node_modules/
+app/frontend/dist/
+app/frontend/.angular/
+reports/memoire/sources/node_modules/
+
+# ---------------------------------------------------------------- divers
+.git/
+.gitignore
+*.md
+.DS_Store

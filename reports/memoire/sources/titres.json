@@ -1,0 +1,226 @@
+[
+  {
+    "niveau": 1,
+    "texte": "1. Introduction"
+  },
+  {
+    "niveau": 2,
+    "texte": "1.1 Contexte"
+  },
+  {
+    "niveau": 2,
+    "texte": "1.2 Problématique"
+  },
+  {
+    "niveau": 2,
+    "texte": "1.3 Question de recherche"
+  },
+  {
+    "niveau": 2,
+    "texte": "1.4 Contributions"
+  },
+  {
+    "niveau": 1,
+    "texte": "2. État de l'art"
+  },
+  {
+    "niveau": 2,
+    "texte": "2.1 GTSRB et les architectures fondatrices"
+  },
+  {
+    "niveau": 2,
+    "texte": "2.2 Architectures efficaces et compression"
+  },
+  {
+    "niveau": 2,
+    "texte": "2.3 Interprétabilité et robustesse"
+  },
+  {
+    "niveau": 2,
+    "texte": "2.4 Deux travaux proches du nôtre"
+  },
+  {
+    "niveau": 2,
+    "texte": "2.5 Positionnement du travail"
+  },
+  {
+    "niveau": 1,
+    "texte": "3. Données"
+  },
+  {
+    "niveau": 2,
+    "texte": "3.1 Source et volumétrie"
+  },
+  {
+    "niveau": 2,
+    "texte": "3.2 Structure en séries"
+  },
+  {
+    "niveau": 2,
+    "texte": "3.3 Déséquilibre entre classes"
+  },
+  {
+    "niveau": 2,
+    "texte": "3.4 Résolution et prétraitement"
+  },
+  {
+    "niveau": 2,
+    "texte": "3.5 Augmentation de données"
+  },
+  {
+    "niveau": 2,
+    "texte": "3.6 Limites du jeu de données"
+  },
+  {
+    "niveau": 1,
+    "texte": "4. Méthodologie"
+  },
+  {
+    "niveau": 2,
+    "texte": "4.1 Architecture du réseau"
+  },
+  {
+    "niveau": 2,
+    "texte": "4.2 Entraînement"
+  },
+  {
+    "niveau": 2,
+    "texte": "4.3 Les deux protocoles d'évaluation"
+  },
+  {
+    "niveau": 2,
+    "texte": "4.4 Protocole de mesure de la latence"
+  },
+  {
+    "niveau": 2,
+    "texte": "4.5 Chaîne de compression"
+  },
+  {
+    "niveau": 1,
+    "texte": "5. Résultats"
+  },
+  {
+    "niveau": 2,
+    "texte": "5.1 Apprentissage"
+  },
+  {
+    "niveau": 2,
+    "texte": "5.2 Les deux évaluations"
+  },
+  {
+    "niveau": 2,
+    "texte": "5.3 Compression et latence"
+  },
+  {
+    "niveau": 2,
+    "texte": "5.4 Apprentissage par transfert"
+  },
+  {
+    "niveau": 2,
+    "texte": "5.5 Performance par classe"
+  },
+  {
+    "niveau": 2,
+    "texte": "5.6 Analyse des confusions"
+  },
+  {
+    "niveau": 2,
+    "texte": "5.7 Calibration et seuil d'abstention"
+  },
+  {
+    "niveau": 2,
+    "texte": "5.8 Interprétabilité"
+  },
+  {
+    "niveau": 1,
+    "texte": "6. Discussion"
+  },
+  {
+    "niveau": 2,
+    "texte": "6.1 Ce que le protocole d'évaluation déplace"
+  },
+  {
+    "niveau": 2,
+    "texte": "6.2 Un compromis vitesse-exactitude qui n'existe pas"
+  },
+  {
+    "niveau": 2,
+    "texte": "6.3 La structure des erreurs"
+  },
+  {
+    "niveau": 2,
+    "texte": "6.4 Le cas « Passage pour piétons »"
+  },
+  {
+    "niveau": 2,
+    "texte": "6.5 Biais et limites"
+  },
+  {
+    "niveau": 2,
+    "texte": "6.6 Considérations éthiques et de sécurité"
+  },
+  {
+    "niveau": 1,
+    "texte": "7. L'outil"
+  },
+  {
+    "niveau": 2,
+    "texte": "7.1 Architecture logicielle"
+  },
+  {
+    "niveau": 2,
+    "texte": "7.2 Décisions de conception notables"
+  },
+  {
+    "niveau": 2,
+    "texte": "7.3 Latence en conditions d'usage"
+  },
+  {
+    "niveau": 2,
+    "texte": "7.4 Le démonstrateur temps réel"
+  },
+  {
+    "niveau": 1,
+    "texte": "8. Conclusion et perspectives"
+  },
+  {
+    "niveau": 2,
+    "texte": "8.1 Réponses aux questions posées"
+  },
+  {
+    "niveau": 2,
+    "texte": "8.2 Un enseignement inattendu"
+  },
+  {
+    "niveau": 2,
+    "texte": "8.3 Perspectives"
+  },
+  {
+    "niveau": 1,
+    "texte": "9. Bibliographie"
+  },
+  {
+    "niveau": 1,
+    "texte": "Annexes"
+  },
+  {
+    "niveau": 2,
+    "texte": "Annexe A — Aperçu des 43 classes"
+  },
+  {
+    "niveau": 2,
+    "texte": "Annexe B — Exemples de prédictions"
+  },
+  {
+    "niveau": 2,
+    "texte": "Annexe C — Fichiers de résultats"
+  },
+  {
+    "niveau": 2,
+    "texte": "Annexe D — Cartes Grad-CAM"
+  },
+  {
+    "niveau": 2,
+    "texte": "Annexe E — Tableaux et figures de détail"
+  }
+]

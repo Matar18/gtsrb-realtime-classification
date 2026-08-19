@@ -1,0 +1,15 @@
+{
+  "name": "memoire-gtsrb-sources",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Générateurs des documents du projet : mémoire, guide de synthèse, présentation.",
+  "scripts": {
+    "memoire": "node generer_memoire.js",
+    "synthese": "node generer_synthese.js",
+    "presentation": "node generer_presentation.js"
+  },
+  "dependencies": {
+    "docx": "^9.7.1",
+    "pptxgenjs": "^4.0.1"
+  }
+}

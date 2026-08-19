@@ -40,6 +40,16 @@ import { PredictionService } from '../../core/services/prediction.service';
         <button type="button" (click)="demarrer()">Démarrer la caméra</button>
       } @else {
         <button type="button" class="secondaire" (click)="arreter()">Arrêter</button>
+        <button
+          type="button"
+          class="changer-camera"
+          (click)="basculerCamera()"
+          [attr.aria-label]="
+            camera() === 'environment' ? 'Passer à la caméra avant' : 'Passer à la caméra arrière'
+          "
+        >
+          ↻ {{ camera() === 'environment' ? 'Caméra avant' : 'Caméra arrière' }}
+        </button>
       }
 
       <label class="seuil">
@@ -104,6 +114,7 @@ import { PredictionService } from '../../core/services/prediction.service';
         cursor: pointer;
       }
       button.secondaire { background: #c0392b; }
+      button.changer-camera { background: #374151; color: #fff; }
       .seuil { font-size: 0.88rem; color: #374151; display: flex; align-items: center; gap: 0.6rem; }
       .scene { position: relative; display: inline-block; border-radius: 12px; overflow: hidden; }
       .scene.masque { display: none; }
@@ -149,6 +160,7 @@ import { PredictionService } from '../../core/services/prediction.service';
       dd { margin: 0.25rem 0 0; font-size: 1.25rem; font-weight: 600; }
       button { background: var(--accent); color: #08100c; border-radius: 11px; padding: .75rem 1.25rem; font-weight: 700; box-shadow: 0 10px 30px rgba(183,255,90,.12); }
       button.secondaire { background: var(--danger); color: #160706; }
+      button.changer-camera { background: var(--surface-raised, #26332d); color: var(--text); border: 1px solid var(--line); }
       .commandes { padding: 1rem 1.15rem; border: 1px solid var(--line); border-radius: 15px; background: rgba(14,25,21,.75); }
       .seuil { color: var(--muted); }
       input[type='range'] { accent-color: var(--accent); }
@@ -180,6 +192,7 @@ export class Webcam implements OnDestroy {
   protected readonly latence = signal(0);
   protected readonly compteur = signal(0);
   protected readonly abstentions = signal(0);
+  protected readonly camera = signal<'user' | 'environment'>('environment');
 
   private flux: MediaStream | null = null;
   private enCours = false;
@@ -198,9 +211,7 @@ export class Webcam implements OnDestroy {
     this.erreur.set(null);
 
     try {
-      this.flux = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 640 }, height: { ideal: 480 } },
-      });
+      this.flux = await this.ouvrirCamera(this.camera(), false);
 
       this.video().nativeElement.srcObject = this.flux;
       this.actif.set(true);
@@ -212,6 +223,46 @@ export class Webcam implements OnDestroy {
           "et notez que l'accès exige une connexion sécurisée (https ou localhost).",
       );
     }
+  }
+
+  /** Arrête la piste courante avant de demander l'autre caméra (requis sur mobile). */
+  protected async basculerCamera(): Promise<void> {
+    const precedente = this.camera();
+    const suivante = precedente === 'environment' ? 'user' : 'environment';
+
+    this.erreur.set(null);
+    this.flux?.getTracks().forEach((piste) => piste.stop());
+    this.flux = null;
+    this.video().nativeElement.srcObject = null;
+
+    try {
+      this.flux = await this.ouvrirCamera(suivante, true);
+      this.video().nativeElement.srcObject = this.flux;
+      this.camera.set(suivante);
+    } catch {
+      // Si l'appareil ne possède pas la caméra demandée, on restaure la précédente.
+      try {
+        this.flux = await this.ouvrirCamera(precedente, false);
+        this.video().nativeElement.srcObject = this.flux;
+        this.erreur.set("Cette caméra n'est pas disponible sur cet appareil.");
+      } catch {
+        this.actif.set(false);
+        this.erreur.set("Impossible de réactiver la caméra. Vérifiez les autorisations du navigateur.");
+      }
+    }
+  }
+
+  private ouvrirCamera(
+    orientation: 'user' | 'environment',
+    stricte: boolean,
+  ): Promise<MediaStream> {
+    return navigator.mediaDevices.getUserMedia({
+      video: {
+        width: { ideal: 640 },
+        height: { ideal: 480 },
+        facingMode: stricte ? { exact: orientation } : { ideal: orientation },
+      },
+    });
   }
 
   protected arreter(): void {

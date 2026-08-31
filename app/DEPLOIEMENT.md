@@ -6,9 +6,9 @@
 > Render gratuit s'endort après 15 minutes sans trafic et son redémarrage prend
 > environ une minute ; le premier appel applicatif peut donc cumuler deux réveils.
 
-Cette procédure publie le front Angular sur Vercel, les API Spring Boot et
+Cette procédure publie le front React sur Vercel, les API Django et
 FastAPI sur Render, et PostgreSQL sur Supabase. Le navigateur reste sur l'origine
-Vercel : `/api/*` est relayé par Vercel vers Spring Boot, comme nginx en local.
+Vercel : `/api/*` est relayé par Vercel vers Django, comme le proxy Vite en local.
 
 ## 1. Préparer les comptes et le dépôt
 
@@ -17,7 +17,7 @@ Vercel : `/api/*` est relayé par Vercel vers Spring Boot, comme nginx en local.
    [Render](https://render.com) et [Vercel](https://vercel.com).
 3. Générer une clé partagée forte, par exemple avec `openssl rand -base64 32`.
    Elle sera saisie comme `API_KEY` côté FastAPI et comme
-   `PREDICTION_API_KEY` côté Spring. Ne jamais la committer.
+   `PREDICTION_API_KEY` côté Django. Ne jamais la committer.
 
 Les noms de services du Blueprint déterminent les URL utilisées par les fichiers
 de configuration :
@@ -35,21 +35,22 @@ affichées par Render.
 1. Dans Supabase, créer une organisation puis un projet Free. Conserver le mot
    de passe de base de données choisi à cette étape.
 2. Ouvrir le projet, cliquer **Connect**, puis sélectionner **Session pooler**.
-3. Relever l'hôte, la région et la référence du projet. Utiliser exclusivement
-   le pooler Supavisor en mode session, sur le port `5432` :
+3. Relever l'hôte, la région, la référence du projet et le mot de passe choisi
+   à l'étape 1. Utiliser exclusivement le pooler Supavisor en mode session, sur
+   le port `5432`, assemblés en une seule URL au format attendu par
+   `config/settings.py` :
 
    ```text
-   DB_URL=jdbc:postgresql://aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require
-   DB_USERNAME=postgres.<ref-du-projet>
-   DB_PASSWORD=<mot-de-passe-du-projet>
+   DB_URL=postgresql://postgres.<ref-du-projet>:<mot-de-passe-du-projet>@aws-0-<region>.pooler.supabase.com:5432/postgres
    ```
 
 Ne pas utiliser `db.<ref>.supabase.co` : la connexion directe du plan gratuit est
-IPv6. Ne pas utiliser non plus le port `6543` du mode transaction : Flyway a
-besoin de conserver la même session pour son verrou consultatif.
+IPv6. Ne pas utiliser non plus le port `6543` du mode transaction : les
+migrations Django ont besoin de conserver la même session pour leur verrou.
 
-Il n'y a pas de schéma à importer manuellement. Au premier démarrage du backend,
-Flyway crée les tables puis Hibernate valide le schéma.
+Il n'y a pas de schéma à importer manuellement. Au démarrage du conteneur,
+`python manage.py migrate` crée les tables avant que gunicorn ne démarre (voir
+la commande `CMD` du `Dockerfile` du backend).
 
 ## 3. Déployer les deux services Render
 
@@ -61,9 +62,7 @@ Flyway crée les tables puis Hibernate valide le schéma.
    | Service | Variable | Valeur à saisir |
    |---|---|---|
    | `gtsrb-prediction-api-ism` | `API_KEY` | la clé partagée générée à l'étape 1 |
-   | `gtsrb-backend-ism` | `DB_URL` | URL JDBC du pooler session ci-dessus |
-   | `gtsrb-backend-ism` | `DB_USERNAME` | `postgres.<ref-du-projet>` |
-   | `gtsrb-backend-ism` | `DB_PASSWORD` | mot de passe Supabase |
+   | `gtsrb-backend-ism` | `DB_URL` | URL `postgresql://` du pooler session ci-dessus |
    | `gtsrb-backend-ism` | `PREDICTION_API_KEY` | exactement la même clé partagée |
    | `gtsrb-backend-ism` | `CORS_ORIGINS` | URL HTTPS Vercel finale ; une URL provisoire acceptable au premier déploiement |
 
@@ -71,8 +70,9 @@ Le Blueprint fournit déjà les autres valeurs :
 
 - FastAPI : `ENVIRONMENT=production`, `CONFIDENCE_THRESHOLD=0.70`,
   `MODEL_PATH=/srv/models/modele_cnn_quantifie.tflite` ;
-- Spring : `PREDICTION_API_URL` et
-  `JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=70 -XX:+UseSerialGC`.
+- Django : `PREDICTION_API_URL`, `DJANGO_DEBUG=false`,
+  `DJANGO_ALLOWED_HOSTS=*`, et `DJANGO_SECRET_KEY` généré automatiquement par
+  Render (`generateValue: true`) — aucune saisie manuelle nécessaire.
 
 Le contexte Docker de FastAPI est volontairement `.` (racine du dépôt), car son
 Dockerfile copie `models/`. Celui du backend est `./app/backend`.
@@ -87,15 +87,16 @@ https://gtsrb-backend-ism.onrender.com/actuator/health
 ```
 
 La première URL doit répondre avec un état `ready`; la seconde avec un état
-`UP`. Dans les journaux du backend, vérifier aussi que Flyway a appliqué ses
-migrations et qu'aucune erreur de connexion PostgreSQL n'apparaît.
+`UP`. Dans les journaux du backend, vérifier aussi que `python manage.py
+migrate` a bien appliqué ses migrations au démarrage et qu'aucune erreur de
+connexion PostgreSQL n'apparaît.
 
 ## 4. Déployer le front sur Vercel
 
 1. Dans Vercel, choisir **Add New > Project**, importer le même dépôt et définir
    **Root Directory** à `app/frontend`.
-2. Vercel doit détecter Angular. Conserver `npm run build` comme commande de
-   build ; `vercel.json` fixe la sortie à `dist/frontend/browser`.
+2. Vercel doit détecter Vite. Conserver `npm run build` comme commande de
+   build ; `vercel.json` fixe la sortie à `dist`.
 3. Aucune variable d'environnement Vercel n'est requise : le front continue
    d'appeler le chemin relatif `/api`, et la destination Render est déclarée dans
    `vercel.json`.
@@ -105,7 +106,7 @@ migrations et qu'aucune erreur de connexion PostgreSQL n'apparaît.
    normalement CORS inutile pour le navigateur, mais cette valeur garde la
    configuration explicite et sûre pour d'éventuels accès directs.
 
-Le second rewrite de `vercel.json` renvoie les routes Angular (`/webcam`, etc.)
+Le second rewrite de `vercel.json` renvoie les routes React (`/webcam`, etc.)
 vers `index.html`; le rewrite `/api` doit rester placé avant celui-ci.
 
 ## 5. Recette de bout en bout

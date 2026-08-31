@@ -1,49 +1,51 @@
-# Backend — Spring Boot 4.1
+# Backend — Django 5 + Django REST Framework
 
 Backend de l'application de reconnaissance de panneaux. Il appelle le service
-d'inférence FastAPI via **OpenFeign**, conserve l'historique des prédictions et
-expose des statistiques au front Angular.
+d'inférence FastAPI via **httpx**, conserve l'historique des prédictions et
+expose des statistiques au front React.
 
 ```
-Angular  ──►  Spring Boot  ──(OpenFeign)──►  FastAPI  ──►  modèle TFLite
-   :4200          :8080                        :8000
+React    ──►  Django          ──(httpx)──►  FastAPI  ──►  modèle TFLite
+   :4200         :8080                          :8000
                     │
                     └──►  PostgreSQL  (historique)
 ```
 
-**Java 21 · Spring Boot 4.1.0 · Spring Cloud 2025.1.2 · PostgreSQL · Flyway**
+**Python 3.12 · Django 5.1 · Django REST Framework 3.15 · PostgreSQL**
+
+> Ce backend est une réécriture à l'identique de la version Spring Boot 4.1 +
+> OpenFeign d'origine : même contrat d'API, mêmes routes, mêmes codes
+> d'erreur, même comportement du coupe-circuit. Rien n'a changé côté React —
+> seul le langage du backend a changé.
 
 ---
 
 ## Architecture
 
-Découpage en couches, avec un sens de dépendance unique : `web → service → domain`,
-et `client` isolé pour tout ce qui sort vers l'extérieur.
+Découpage en modules, avec un sens de dépendance unique : `views → services →
+models`, et `prediction_client` isolé pour tout ce qui sort vers l'extérieur.
 
 ```
-sn.ism.gtsrb
-├── client/              appel du service de prédiction
-│   ├── PredictionClient.java        interface OpenFeign
-│   ├── dto/                         contrat de FastAPI, jamais exposé au front
-│   └── error/                       décodeur d'erreurs → exceptions métier
-├── domain/              le métier
-│   ├── model/                       entités JPA
-│   └── repository/                  accès aux données et agrégations
-├── service/             orchestration
-│   ├── PredictionService.java
-│   └── PredictionMapper.java        conversions MapStruct
-├── web/                 la couche HTTP
-│   ├── controller/                  endpoints
-│   ├── dto/                         contrat du front
-│   └── error/                       traduction centralisée des exceptions
-└── config/              Feign, CORS, OpenAPI, audit JPA
+predictions/
+├── prediction_client.py    appel HTTP du service de prédiction (httpx)
+├── circuitbreaker.py        coupe-circuit maison, à fenêtre glissante
+├── models.py                le modèle Django (table predictions)
+├── serializers.py           contrat du front — DRF serializers
+├── pagination.py             pagination façon Spring Data (content/totalElements/…)
+├── services.py               orchestration : historique, upload, flux webcam, stats
+├── exceptions.py             erreurs métier + gestionnaire d'exception global DRF
+├── views.py                   endpoints
+└── urls.py
+
+config/
+├── settings.py               équivalent d'application.yml : mêmes variables d'environnement
+├── urls.py                   montage des routes, santé, documentation OpenAPI
+└── wsgi.py / asgi.py
 ```
 
-**Trois jeux de DTO, et c'est délibéré.** Celui de FastAPI (`client/dto`), l'entité
-conservée (`domain/model`) et celui du front (`web/dto`). Les fusionner ferait
-qu'un changement dans l'API du modèle se propagerait jusqu'à Angular. MapStruct
-engendre les conversions à la compilation : une correspondance manquante devient
-une erreur de compilation, pas un champ nul en production.
+**Le contrat JSON n'a pas bougé.** Les serializers DRF reproduisent exactement
+les DTO Java d'origine, champ par champ, en camelCase — le front n'a rien eu à
+changer pour s'adapter au backend.
 
 **Décisions notables**
 
@@ -51,9 +53,9 @@ une erreur de compilation, pas un champ nul en production.
 |---|---|
 | Les prédictions webcam ne sont **pas** conservées | un flux produit plusieurs prédictions par seconde ; la base deviendrait le goulot d'une fonctionnalité dont l'intérêt est la vitesse |
 | Agrégations en SQL, pas en mémoire | remonter des milliers de lignes pour les compter côté application est un gaspillage |
-| `ddl-auto: validate` + Flyway | le schéma est versionné ; Hibernate ne fait que vérifier la concordance au démarrage |
-| Coupe-circuit Resilience4j | sans lui, chaque requête attendrait le délai complet et le backend s'effondrerait avec le service de prédiction |
-| `@EnableJpaAuditing` dans `JpaConfig`, pas sur la classe principale | sur la classe principale, un `@WebMvcTest` échouerait sur « JPA metamodel must not be empty » |
+| Coupe-circuit maison à fenêtre glissante | reproduit le comportement de Resilience4j (côté Spring Boot d'origine) sans dépendance externe : fenêtre de 20 appels, seuil de 60 % d'échecs, ouverture 15 s, 3 appels de sonde en semi-ouvert |
+| `httpx.TransportError` regroupe toutes les pannes réseau | connexion refusée, DNS, timeout, proxy, TLS… — équivalent du `RetryableException` côté Feign |
+| L'API est entièrement publique (`AllowAny`, pas d'authentification) | comme côté Spring Boot ; `django.contrib.auth` reste installé (requis en interne par DRF) mais aucune route ne l'utilise |
 | L'image n'est pas stockée | seuls le résultat et les mesures ont une valeur analytique |
 
 ---
@@ -69,7 +71,7 @@ Documentation interactive : `http://localhost:8080/swagger-ui.html`
 | `GET` | `/api/v1/predictions` | Historique paginé. Filtre `?classId=14`. |
 | `GET` | `/api/v1/predictions/stats` | Statistiques agrégées. |
 | `GET` | `/api/v1/classes` | Les 43 classes, relayées depuis FastAPI. |
-| `GET` | `/actuator/health` | Supervision. |
+| `GET` | `/actuator/health` | Supervision (route conservée à l'identique pour Docker/Render). |
 
 **Réponse d'une prédiction**
 
@@ -111,7 +113,8 @@ seule forme à interpréter.
 
 ## Démarrage
 
-**Prérequis** : Java 21, Maven, et le service FastAPI en écoute sur le port 8000.
+**Prérequis** : Python 3.12, PostgreSQL, et le service FastAPI en écoute sur le
+port 8000.
 
 ```bash
 # Base de données
@@ -119,21 +122,30 @@ docker compose up -d db          # depuis app/
 
 # Backend
 cd app/backend
-./mvnw spring-boot:run
+python -m venv .venv && source .venv/bin/activate   # Windows : .venv\Scripts\activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py runserver 8080
 ```
 
 Variables d'environnement utiles :
 
 | Variable | Défaut |
 |---|---|
-| `DB_URL` | `jdbc:postgresql://localhost:5432/gtsrb` |
-| `DB_USERNAME` / `DB_PASSWORD` | `gtsrb` / `gtsrb` |
+| `DB_URL` | `postgresql://gtsrb:gtsrb@localhost:5432/gtsrb` |
 | `PREDICTION_API_URL` | `http://localhost:8000` |
 | `PREDICTION_API_KEY` | vide |
-| `CORS_ORIGINS` | `http://localhost:4200` |
+| `CORS_ORIGINS` | `http://localhost:4200,http://localhost:5173` |
+| `DJANGO_SECRET_KEY` | valeur de développement, à changer en production |
+| `DJANGO_DEBUG` | `false` |
 | `SERVER_PORT` | `8080` |
 
-**Toute la pile en une commande** (base + FastAPI + backend) :
+`DB_URL` remplace l'ancien `DB_URL` (au format JDBC) + `DB_USERNAME` +
+`DB_PASSWORD` de Spring Boot : une seule variable, au format standard
+`postgresql://utilisateur:motdepasse@hote:port/base` — exactement le format
+que fournit déjà la « Internal Database URL » d'un service PostgreSQL Render.
+
+**Toute la pile en une commande** (base + FastAPI + backend + front) :
 
 ```bash
 cd app && docker compose up --build
@@ -143,59 +155,51 @@ cd app && docker compose up --build
 
 ## Tests
 
+`pytest` et ses plugins (`pytest-django`, `pytest-cov`, `respx`, `ruff`) vivent
+dans `requirements-dev.txt`, séparé de `requirements.txt` pour ne pas les
+embarquer dans l'image de production.
+
 ```bash
-./mvnw test          # 16 tests
+pip install -r requirements-dev.txt   # une fois, en plus de requirements.txt
+pytest          # 23 tests
 ```
 
-| Classe | Portée |
+| Fichier | Portée |
 |---|---|
-| `PredictionServiceTest` | logique métier, client et dépôt simulés |
-| `PredictionControllerTest` | tranche `@WebMvcTest`, codes HTTP et format d'erreur |
-| `PredictionRepositoryTest` | tranche `@DataJpaTest` sur H2, requêtes d'agrégation |
+| `predictions/tests/test_service.py` | logique métier, client de prédiction et dépôt simulés |
+| `predictions/tests/test_repository.py` | requêtes d'agrégation sur base réelle |
+| `predictions/tests/test_views.py` | endpoints, codes HTTP et format d'erreur |
+| `predictions/tests/test_circuitbreaker.py` | fenêtre glissante, seuil de basculement, semi-ouverture |
+
+Les noms de tests reprennent volontairement ceux de la suite Java d'origine
+(`test_conserve_un_televersement`, `test_marque_non_fiable`…) : même
+comportement attendu, même intitulé, langage différent.
 
 ---
 
-## Points d'attention propres à Spring Boot 4
+## Points d'attention propres à la réécriture Django
 
-Trois écueils rencontrés lors du développement, tous liés au passage de la
-version 3 à la version 4. Ils valent d'être connus.
+**Le coupe-circuit n'ouvre qu'une fois la fenêtre pleine.** Resilience4j
+(utilisé côté Spring Boot) impose implicitement un nombre minimal d'appels
+avant d'évaluer le taux d'échec, plafonné à la taille de la fenêtre glissante.
+Une implémentation naïve ouvrirait le circuit dès le premier appel en échec
+(100 % d'échecs sur 1 appel ≥ 60 % de seuil) — ce n'est pas le comportement
+d'origine. `SlidingWindowCircuitBreaker` reproduit donc fidèlement cette
+condition de fenêtre pleine.
 
-**1. Les tranches de test ont changé de module et de paquet.** `@WebMvcTest` et
-`@DataJpaTest` ne sont plus dans `spring-boot-starter-test`.
+**`django.contrib.auth` reste installé sans être utilisé.** DRF accède à
+`request.user` en interne dès la phase d'authentification, ce qui échoue avec
+une erreur Django si l'application `auth` n'est pas déclarée — même avec
+`DEFAULT_AUTHENTICATION_CLASSES` vide. Le garder dans `INSTALLED_APPS` est
+donc nécessaire, sans qu'aucune route n'exige de connexion.
 
-```xml
-<dependency>
-    <groupId>org.springframework.boot</groupId>
-    <artifactId>spring-boot-starter-webmvc-test</artifactId>
-    <scope>test</scope>
-</dependency>
-```
-
-```java
-// Spring Boot 3
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-// Spring Boot 4
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-```
-
-`spring-boot-starter-test-classic` restaure l'ancien comportement, mais c'est une
-aide à la migration, pas un choix pour un projet neuf.
-
-**2. Jackson 3 est la version par défaut.** Ses classes vivent dans `tools.jackson`,
-et Spring Boot n'expose donc plus de bean `com.fasterxml.jackson.databind.ObjectMapper`.
-Feign utilise encore Jackson 2. `PredictionErrorDecoder` construit sa propre
-instance plutôt que de se faire injecter un bean qui n'existe plus.
-
-**3. Le coupe-circuit enveloppe les exceptions.** Avec
-`spring.cloud.openfeign.circuitbreaker.enabled: true`, toute exception remonte
-dans un `NoFallbackAvailableException`. Sans déballage, une image illisible
-arrive au front en 500 au lieu de 422. Les tests unitaires ne le voient pas :
-ils simulent le service et court-circuitent Feign. C'est un test de bout en bout
-qui l'a révélé.
+**La pagination reproduit le format plat de Spring Data**, volontairement :
+`content`, `totalElements`, `totalPages`, `number`, `size`, `first`, `last` —
+identique à ce que le front React consomme déjà, sans adaptation nécessaire.
 
 ---
 
-## Pour la suite — côté Angular
+## Pour la suite — côté React
 
 Le front consomme uniquement le backend, jamais FastAPI. Les champs JSON sont en
 `camelCase`, directement exploitables.
@@ -204,11 +208,13 @@ Le front consomme uniquement le backend, jamais FastAPI. Les champs JSON sont en
 // Téléversement
 const formData = new FormData();
 formData.append('file', fichier);
-this.http.post<PredictionResponse>('/api/v1/predictions', formData);
+await fetch('/api/v1/predictions', { method: 'POST', body: formData });
 
 // Flux webcam — le résultat de canvas.toDataURL() est accepté tel quel
-this.http.post<PredictionResponse>('/api/v1/predictions/frame', {
-  image: canvas.toDataURL('image/jpeg', 0.8)
+await fetch('/api/v1/predictions/frame', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ image: canvas.toDataURL('image/jpeg', 0.8) }),
 });
 ```
 

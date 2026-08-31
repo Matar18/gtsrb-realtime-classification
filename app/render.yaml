@@ -24,13 +24,16 @@ services:
     dockerfilePath: ./app/backend/Dockerfile
     healthCheckPath: /actuator/health
     envVars:
-      - key: JAVA_TOOL_OPTIONS
-        value: -XX:MaxRAMPercentage=70 -XX:+UseSerialGC
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: DJANGO_ALLOWED_HOSTS
+        value: "*"
+      # Format postgresql://utilisateur:motdepasse@hote:port/base — c'est
+      # exactement le format que fournit déjà la « Internal Database URL »
+      # d'un service PostgreSQL Render, à coller ici telle quelle.
       - key: DB_URL
-        sync: false
-      - key: DB_USERNAME
-        sync: false
-      - key: DB_PASSWORD
         sync: false
       - key: PREDICTION_API_URL
         value: https://gtsrb-prediction-api-ism.onrender.com

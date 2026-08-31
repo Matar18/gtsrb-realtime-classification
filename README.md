@@ -72,8 +72,8 @@ projet_dl/
 ├── models/                      modèles entraînés et leurs versions compressées
 ├── app/
 │   ├── prediction-api/          service d'inférence — FastAPI
-│   ├── backend/                 backend — Spring Boot 4.1 + OpenFeign
-│   ├── frontend/                interface — Angular 22
+│   ├── backend/                 backend — Django 5 + Django REST Framework
+│   ├── frontend/                interface — React 18 + Vite
 │   └── docker-compose.yml       toute la pile en une commande
 └── reports/
     ├── figures/                 figures produites par les notebooks
@@ -124,7 +124,7 @@ Les notebooks 03 à 05 s'adaptent automatiquement aux modèles présents dans
 ## L'application
 
 ```
-Angular  ──►  Spring Boot  ──(OpenFeign)──►  FastAPI  ──►  modèle TFLite
+React    ──►  Django       ──(httpx)──────►  FastAPI  ──►  modèle TFLite
  :4200           :8080                         :8000
                    │
                    └──►  PostgreSQL
@@ -143,13 +143,13 @@ sur ses premiers appels sans cette attente.
 
 | Service | Adresse |
 |---|---|
-| Interface Angular | `http://localhost:4200` |
-| API Spring Boot | `http://localhost:8080/swagger-ui.html` |
+| Interface React | `http://localhost:4200` |
+| API Django | `http://localhost:8080/swagger-ui.html` |
 | Service de prédiction | `http://localhost:8000/docs` |
 | PostgreSQL | `localhost:5432` — base, utilisateur et mot de passe `gtsrb` |
 
-Comptez cinq à dix minutes au premier lancement : Maven résout ses dépendances
-et npm construit le bundle Angular. Les fois suivantes, les couches sont
+Comptez quelques minutes au premier lancement : pip résout ses dépendances
+et npm construit le bundle React. Les fois suivantes, les couches sont
 réutilisées. `docker compose down -v` supprime aussi l'historique en base.
 
 ```bash
@@ -162,8 +162,8 @@ docker compose down        # arrêt, en conservant les données
 
 ```bash
 cd app/prediction-api && uvicorn app.main:app --port 8000
-cd app/backend        && ./mvnw spring-boot:run
-cd app/frontend       && npm install && npm start
+cd app/backend        && python manage.py runserver 8080
+cd app/frontend       && npm install && npm run dev
 ```
 
 L'interface est sur `http://localhost:4200`, la documentation des API sur
@@ -215,7 +215,7 @@ demanderait un jeu de données de détection et un modèle en amont.
 
 ```bash
 cd app/prediction-api && pytest -q      # 38 tests
-cd app/backend        && ./mvnw test    # 16 tests
-cd app/frontend       && npm test        # 15 tests
+cd app/backend        && pytest -q      # 23 tests (nécessite requirements-dev.txt)
+cd app/frontend       && npm test        # 27 tests
 cd app/frontend       && npm run build  # compilation
 ```

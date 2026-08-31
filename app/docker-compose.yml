@@ -3,7 +3,7 @@
 #   cd app && docker compose up --build
 #
 # L'interface est ensuite sur http://localhost:4200. Le premier démarrage est
-# long — Maven résout ses dépendances et npm construit le bundle Angular —
+# long — pip résout ses dépendances et npm construit le bundle React —
 # ensuite les couches sont réutilisées.
 services:
 
@@ -38,9 +38,10 @@ services:
     build:
       context: backend
     environment:
-      DB_URL: jdbc:postgresql://db:5432/gtsrb
-      DB_USERNAME: gtsrb
-      DB_PASSWORD: gtsrb
+      # Format postgresql://utilisateur:motdepasse@hote:port/base, attendu par
+      # config/settings.py — remplace l'ancien DB_URL au format JDBC de Spring
+      # Boot (DB_USERNAME/DB_PASSWORD séparés, désormais inutiles).
+      DB_URL: postgresql://gtsrb:gtsrb@db:5432/gtsrb
       PREDICTION_API_URL: http://prediction-api:8000
       PREDICTION_API_KEY: ${PREDICTION_API_KEY:-}
       CORS_ORIGINS: http://localhost:4200
@@ -51,7 +52,7 @@ services:
         condition: service_healthy
       # service_healthy et non service_started : l'image de prédiction charge le
       # modèle au démarrage. Le conteneur existe avant que le service réponde,
-      # et le backend échouerait alors sur ses premiers appels OpenFeign.
+      # et le backend échouerait alors sur ses premiers appels sortants.
       prediction-api:
         condition: service_healthy
 

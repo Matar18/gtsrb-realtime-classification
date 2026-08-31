@@ -1,29 +1,27 @@
-# Construction et exécution séparées : l'image finale ne contient ni Maven ni
-# le code source, seulement le JRE et le jar.
-FROM maven:3.9-eclipse-temurin-21 AS builder
+FROM python:3.12-slim
 
-WORKDIR /build
-# Les dépendances sont résolues avant la copie des sources : tant que le pom
-# ne change pas, cette couche est réutilisée telle quelle.
-COPY pom.xml .
-RUN mvn -B dependency:go-offline
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
 
-COPY src ./src
-RUN mvn -B clean package -DskipTests
-
-
-FROM eclipse-temurin:21-jre-alpine
-
-RUN addgroup -S service && adduser -S service -G service
 WORKDIR /srv
 
-COPY --from=builder /build/target/*.jar application.jar
-RUN chown service:service application.jar
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libpq-dev gcc curl \
+    && rm -rf /var/lib/apt/lists/*
 
-USER service
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY . .
+
+RUN python manage.py collectstatic --noinput || true
+
 EXPOSE 8080
 
+# Équivalent du HEALTHCHECK Spring Boot d'origine : même route (/actuator/health),
+# conservée telle quelle côté Django pour ne rien changer à la supervision
+# (docker-compose et render.yaml pointent dessus sans modification).
 HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
-    CMD wget --quiet --tries=1 --spider http://localhost:8080/actuator/health || exit 1
+    CMD curl --fail --silent http://localhost:${SERVER_PORT:-8080}/actuator/health || exit 1
 
-ENTRYPOINT ["java", "-jar", "application.jar"]
+CMD ["sh", "-c", "python manage.py migrate --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:${SERVER_PORT:-8080} --workers 3"]

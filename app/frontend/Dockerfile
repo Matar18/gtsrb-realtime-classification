@@ -7,12 +7,14 @@ COPY package*.json ./
 RUN npm ci --no-audit --no-fund
 
 COPY . .
-RUN npm run build -- --configuration production
+RUN npm run build
 
 
 FROM nginx:1.27-alpine
 
-COPY --from=builder /build/dist/frontend/browser /usr/share/nginx/html
+# Vite construit à plat dans dist/ (contrairement à l'Angular CLI, qui imbriquait
+# sous dist/frontend/browser/) : le chemin source a changé, la destination non.
+COPY --from=builder /build/dist /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 EXPOSE 80

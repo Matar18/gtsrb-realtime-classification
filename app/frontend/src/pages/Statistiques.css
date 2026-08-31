@@ -1,0 +1,63 @@
+.page-statistiques .indicateurs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  padding: 1px;
+  border-radius: 20px;
+  background: var(--line);
+  overflow: hidden;
+  margin: 0 0 2rem;
+}
+.page-statistiques .indicateurs div {
+  position: relative;
+  min-height: 138px;
+  padding: 1.35rem 1.5rem;
+  background: linear-gradient(145deg, rgba(19, 34, 28, 0.96), rgba(12, 23, 18, 0.96));
+}
+.page-statistiques .indicateurs div::after {
+  content: '';
+  position: absolute;
+  right: 1.3rem;
+  bottom: 1.3rem;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent);
+}
+.page-statistiques dt { color: var(--muted); font-weight: 700; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.1em; }
+.page-statistiques dd { margin-top: 0.85rem; color: var(--text); font-family: Manrope; font-size: 2rem; letter-spacing: -0.05em; font-weight: 600; }
+.page-statistiques h3 { margin: 3rem 0 0.9rem; color: var(--text); font-size: 1.25rem; font-family: Manrope; }
+
+.repartition {
+  list-style: none;
+  margin: 0;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: rgba(14, 25, 21, 0.68);
+}
+.repartition li {
+  display: grid;
+  grid-template-columns: 1fr 140px 48px 48px;
+  align-items: center;
+  gap: 0.8rem;
+  min-height: 44px;
+  padding: 0.35rem 0;
+  font-size: 0.88rem;
+  color: var(--text);
+  border-bottom: 1px solid var(--line);
+}
+.repartition li:last-child { border: 0; }
+.barre { background: rgba(255, 255, 255, 0.06); border-radius: 999px; height: 6px; overflow: hidden; }
+.remplissage { display: block; height: 100%; background: linear-gradient(90deg, var(--accent-2), var(--accent)); }
+.valeur { text-align: right; font-variant-numeric: tabular-nums; }
+.petit { text-align: right; color: var(--muted); font-size: 0.8rem; }
+
+@media (max-width: 700px) {
+  .page-statistiques .indicateurs { grid-template-columns: repeat(2, 1fr); }
+  .repartition li { grid-template-columns: 1fr 70px 30px 40px; gap: 0.5rem; }
+}
+@media (max-width: 440px) {
+  .page-statistiques .indicateurs { grid-template-columns: 1fr; }
+}

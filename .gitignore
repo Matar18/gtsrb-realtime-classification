@@ -19,16 +19,14 @@ app/prediction-api/.venv/
 # ---------------------------------------------------------------- Jupyter
 .ipynb_checkpoints/
 
-# ---------------------------------------------------------------- Java
-app/backend/target/
-app/backend/.mvn/
-*.class
+# ---------------------------------------------------------------- backend Django
+# (.venv/, __pycache__/, .pytest_cache/, .ruff_cache/ ci-dessus couvrent déjà
+# app/backend/, qui est désormais un projet Python comme les autres)
 *.log
 
-# ---------------------------------------------------------------- Angular
+# ---------------------------------------------------------------- frontend React
 app/frontend/node_modules/
 app/frontend/dist/
-app/frontend/.angular/
 app/frontend/.vercel/
 coverage/
 

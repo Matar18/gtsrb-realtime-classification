@@ -1,0 +1,50 @@
+.carte {
+  margin-top: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 1.5rem 1.7rem;
+  background: linear-gradient(145deg, rgba(20, 37, 29, 0.96), rgba(12, 23, 18, 0.94));
+  box-shadow: var(--shadow);
+  animation: reveal 0.45s ease both;
+}
+.carte.incertain { border-color: rgba(255, 111, 102, 0.3); }
+.pastille {
+  background: var(--accent);
+  color: #08100c;
+  font-weight: 800;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  display: inline-block;
+}
+.incertain .pastille { background: var(--danger); color: #160706; }
+.carte h3 { color: var(--text); margin: 0.5rem 0 0.15rem; font-size: 1.55rem; letter-spacing: -0.03em; font-family: Manrope; }
+.classe { margin: 0; color: var(--muted); font-size: 0.85rem; }
+.jauge { height: 7px; background: rgba(255, 255, 255, 0.07); border-radius: 999px; overflow: hidden; margin-bottom: 0.35rem; }
+.jauge .remplissage {
+  height: 100%;
+  display: block;
+  background: linear-gradient(90deg, var(--accent-2), var(--accent));
+  box-shadow: 0 0 14px rgba(183, 255, 90, 0.4);
+  transition: width 0.2s;
+}
+/* Note : ces deux règles gardent volontairement les couleurs de l'ancien
+   thème clair, non nettoyées côté source Angular d'origine — reproduites
+   à l'identique pour ne rien changer au rendu visuel actuel du site. */
+.incertain .jauge .remplissage { background: #c0392b; }
+.avertissement {
+  background: #fdf3f2;
+  border-radius: 6px;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.85rem;
+  color: #922b21;
+  margin: 0 0 0.8rem;
+}
+.confiance { margin: 0 0 0.6rem; font-size: 0.9rem; color: var(--text); }
+.candidats h4 { margin: 0 0 0.35rem; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.candidats ul { list-style: none; margin: 0 0 0.8rem; padding: 0; }
+.candidats li { display: flex; justify-content: space-between; font-size: 0.87rem; padding: 0.18rem 0; border-bottom: 1px solid var(--line); }
+.petit { color: var(--muted); }
+.carte footer { display: flex; gap: 1.2rem; font-size: 0.78rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 0.6rem; }

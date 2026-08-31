@@ -16,7 +16,13 @@ RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 FROM python:3.12-slim
 
 # libGL et libglib sont requis par OpenCV, même en version headless.
-RUN apt-get update \
+#
+# ForceIPv4 : deb.debian.org ne résout qu'en IPv6 (fastlydns), et de nombreux
+# réseaux (dont Docker Desktop/WSL2 selon la config hôte) n'ont pas de route
+# IPv6 sortante fonctionnelle — apt échoue alors sur « connection refused »
+# sans lien avec un vrai problème réseau côté hôte.
+RUN echo 'Acquire::ForceIPv4 "true";' > /etc/apt/apt.conf.d/99force-ipv4 \
+    && apt-get update \
     && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 curl \
     && rm -rf /var/lib/apt/lists/*
 

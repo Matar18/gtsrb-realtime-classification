@@ -8,7 +8,14 @@ mêmes variables d'environnement, mêmes valeurs par défaut.
 import os
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Charge app/backend/.env s'il existe (développement local uniquement).
+# override=False par défaut : une variable déjà présente dans l'environnement
+# (Docker, Render, CI) n'est jamais écrasée par le fichier .env.
+load_dotenv(BASE_DIR / ".env")
 
 
 def _env_bool(name: str, default: bool) -> bool:

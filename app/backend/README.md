@@ -124,9 +124,15 @@ docker compose up -d db          # depuis app/
 cd app/backend
 python -m venv .venv && source .venv/bin/activate   # Windows : .venv\Scripts\activate
 pip install -r requirements.txt
+cp .env.example .env             # puis adapter, notamment DJANGO_SECRET_KEY
 python manage.py migrate
 python manage.py runserver 8080
 ```
+
+`config/settings.py` charge automatiquement `app/backend/.env` via
+`python-dotenv` s'il existe (développement local uniquement — ignoré par Git).
+Une variable déjà présente dans l'environnement réel (Docker, Render, CI)
+n'est jamais écrasée par le fichier.
 
 Variables d'environnement utiles :
 
